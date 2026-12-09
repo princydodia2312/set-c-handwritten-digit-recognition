@@ -14,6 +14,24 @@ python predict.py artifacts/example.json
 
 The example is a training image of digit 3. Prediction prints the digit and probabilities for labels 0 through 9. Supply a JSON matrix with eight rows of eight numeric values between 0 and 16 inclusive. KNN probabilities are vote fractions among five neighbors.
 
+## Run the prediction API
+
+Start the API from the project directory. It loads the fitted pipeline once at startup.
+
+```sh
+python -m uvicorn api:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal, post the same matrix used by the CLI. On macOS or Linux, use `curl` in place of `curl.exe`.
+
+```sh
+curl.exe -H "Content-Type: application/json" --data-binary "@artifacts/example.json" http://127.0.0.1:8000/predict
+```
+
+`POST /predict` returns the digit and class probabilities. Invalid dimensions, values outside 0 to 16, and non-numeric pixels return HTTP 422. `GET /health` reports readiness after the model loads. Interactive API documentation is served at `/docs`.
+
+Run `python -m unittest -v` to check the saved model through both interfaces and verify input rejection.
+
 ## Data and evaluation
 
 The scikit-learn Digits dataset contains 1,797 labeled images across ten classes. Each image is an 8 x 8 grayscale grid, flattened row by row into 64 input features. [Dataset documentation](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html)
