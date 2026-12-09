@@ -2,6 +2,10 @@
 
 K-nearest neighbors classified **354 of 360** held-out digits correctly (**98.33% accuracy**, **98.30% macro F1**). The most frequent error was predicting 1 for an 8, which occurred twice.
 
+[Open the live digit demo](https://digit-study-set-c-princy.modestrhubarb16.chatgpt.site). Choose a held-out sample to see the prediction and all five training neighbors. Sample 8 illustrates the recurring error discussed below.
+
+The demo runs in the browser. To rebuild it from the fitted pipeline, run `python demo/build_demo.py` and open `demo/index.html`.
+
 ## Run locally
 
 Use Python 3.14 to reproduce the pinned environment. Training and prediction run on CPU and the dataset ships with scikit-learn.
