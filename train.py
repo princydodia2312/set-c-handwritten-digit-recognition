@@ -34,6 +34,33 @@ def gallery(images, titles, name):
     save(fig, name)
 
 
+def plot_neighbor_cases(model, digits, train, test, predicted, pair):
+    _, actual, mistaken_for = pair
+    rows = np.flatnonzero((digits.target[test] == actual) & (predicted == mistaken_for))[:2]
+    queries = test[rows]
+    estimator = model.named_steps["kneighborsclassifier"]
+    distances, indices = estimator.kneighbors(digits.data[queries])
+    neighbors = train[indices]
+
+    fig, axes = plt.subplots(len(queries), indices.shape[1] + 1,
+                             squeeze=False, figsize=(11, len(queries) * 2.8 + 0.7))
+    fig.suptitle("How the training neighbors voted", fontweight="bold")
+    for row_axes, query, near, distance in zip(axes, queries, neighbors, distances):
+        votes = digits.target[near]
+        votes_for_prediction = np.count_nonzero(votes == mistaken_for)
+        row_axes[0].set_title(
+            f"Held out: {actual} as {mistaken_for}\n"
+            f"{votes_for_prediction}/{len(votes)} votes for {mistaken_for}",
+            color="#9a3412", fontsize=10,
+        )
+        for ax, label, dist in zip(row_axes[1:], votes, distance):
+            ax.set_title(f"Training digit {label}\nDistance {dist:.1f}", fontsize=10)
+        for ax, index in zip(row_axes, [query, *near]):
+            ax.imshow(digits.images[index], cmap="gray", vmin=0, vmax=16)
+            ax.axis("off")
+    save(fig, "neighbor_cases.png")
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     digits = load_digits()
@@ -87,6 +114,8 @@ def main():
          if a != b and matrix[a, b]),
         key=lambda pair: (-pair[0], pair[1], pair[2]),
     )
+    if winner == "KNN" and pairs:
+        plot_neighbor_cases(model, digits, train, test, predicted, pairs[0])
     report = {
         "dataset_shape": list(X.shape),
         "train_size": len(train),

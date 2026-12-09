@@ -65,6 +65,10 @@ Macro F1 weights all ten digit classes equally. KNN was selected by mean CV macr
 
 Digit 8 had the lowest recall at 32 of 35. In both 8-to-1 errors, the upper region is bright and the lower loop lacks a clearly enclosed dark center. One example has a nearly straight bright stroke down the middle. Those shapes may make the images closer to some training 1s in pixel distance. The other four errors each occurred once.
 
+![Two held-out 8s beside the five closest training digits and their Euclidean distances](artifacts/neighbor_cases.png)
+
+All five training neighbors of the first 8 were labeled 1. For the second, one 8 ranked third closest (distance 21.2) and four 1s won the vote. The model assigned vote shares of 100% and 80% to the wrong label, respectively. A high vote share alone would have failed to flag either mistake at an 80% cutoff. This analysis was done after model selection, and these cases were not used to tune the model or a rejection rule.
+
 A phone-camera photo has a different size, intensity range and often different background, contrast and alignment. A compatible workflow would isolate and center a digit, normalize the background and polarity, resize to 8 x 8, and map values to 0 through 16. Its accuracy would need separate evaluation on representative phone images. The held-out result measures performance on this dataset.
 
 ## Artifacts and disclosure
