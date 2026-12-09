@@ -1,0 +1,70 @@
+﻿<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#242522"><title>Digit Study | Handwritten digit recognition</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f3;color:#252723;font:16px/1.5 "Segoe UI",Arial,sans-serif}main,header{max-width:1130px;margin:auto;padding:0 4vw}header{height:74px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #c9cbc4}header strong{display:flex;align-items:center;gap:10px}.symbol{width:18px;height:18px;background:repeating-linear-gradient(90deg,#3547bd 0 4px,transparent 4px 6px);transform:skew(-12deg)}a{color:#3547bd;text-underline-offset:4px}.intro{padding:35px 0 18px}h1{font-family:Georgia,serif;font-size:clamp(44px,6vw,78px);font-weight:400;letter-spacing:-.065em;line-height:1.06;margin:0}.intro p{color:#4e514e;margin:12px 0}h2{font-size:16px;font-weight:650;margin:0 0 12px}.samples{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;margin-bottom:20px}.samples button{background:#fff;color:#292c27;border:1px solid #c5c8c1;border-radius:7px;cursor:pointer;font:600 22px/1.2 "Segoe UI",sans-serif;padding:11px 3px}.samples button:hover{border-color:#3547bd}.samples button[aria-pressed=true]{background:#3547bd;color:#fff;border-color:#3547bd}button:focus-visible,a:focus-visible{outline:3px solid #bb5809;outline-offset:3px}.panel{background:#242622;color:#fff;display:grid;grid-template-columns:1fr 1.05fr;border-radius:15px;overflow:hidden}.input{display:flex;align-items:center;justify-content:center;padding:24px;background-color:#1d1f1c;background-image:radial-gradient(#484b45 1px,transparent 1px);background-size:12px 12px}.mainpixel{width:min(200px,70%);height:auto;border:1px solid #777a71}.stats{padding:24px 32px;align-self:center}.stats h2{color:#d6d9d0;margin:0}.pred{font-size:76px;line-height:1.05;font-weight:600;letter-spacing:-.06em;margin:2px 0 8px}.context{font-size:15px;color:#d5d8ce;margin:4px 0}.neighbors{margin:22px 0 30px}.neighbors h2{margin:0}.neighbor-intro{margin:3px 0 12px;font-size:15px;color:#52554f}.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.card{background:white;border:1px solid #d1d4cb;padding:12px;border-radius:9px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px}.card canvas{width:52px;max-width:100%}canvas{display:block;image-rendering:pixelated;background:#080909}.card strong,.card small{display:block}.card small{color:#585c54;font-size:13px}footer{border-top:1px solid #c9cbc4;padding:14px 0 25px;color:#555950;font-size:14px}@media(max-width:800px){.card{grid-template-columns:1fr}.card canvas{width:62px}}@media(max-width:580px){header{height:56px}.intro{padding-top:25px}.samples{grid-template-columns:repeat(5,1fr)}.stats{padding:16px 12px}.input{padding:12px}.mainpixel{width:95%}.pred{font-size:52px}.cards{grid-template-columns:repeat(3,minmax(0,1fr))}.context{font-size:14px}.card{padding:8px}}
+</style></head><body><header><strong><span class="symbol" aria-hidden="true"></span>Digit Study</strong><a href="https://github.com/princydodia2312/set-c-handwritten-digit-recognition">Source on GitHub</a></header><main><div class="intro"><h1>Handwritten digits</h1><p>Select a held-out digit to see the prediction and the five training images that voted for it.</p></div>
+<h2 id="sample-label">Choose a sample</h2><div class="samples" id="samples" role="group" aria-labelledby="sample-label"></div>
+<section class="panel" aria-label="Prediction"><div class="input"><canvas class="mainpixel" width="8" height="8" id="input" role="img" aria-label="Selected handwritten digit"></canvas></div><div class="stats" aria-live="polite"><h2>Predicted digit</h2><div class="pred" id="prediction"></div><p class="context" id="truth"></p><p class="context" id="votes"></p></div></section>
+<section class="neighbors"><h2>Five nearest neighbors</h2><p class="neighbor-intro">Training images in order of Euclidean distance. Each contributes one vote.</p><div class="cards" id="neighbors"></div></section>
+<footer>Set C · scikit-learn Digits · 1,437 training images · 98.33% held-out accuracy</footer></main><script id="model" type="application/json">__MODEL_DATA__</script>
+<script>
+"use strict";
+const model = JSON.parse(document.getElementById("model").textContent);
+const training = Uint8Array.from(atob(model.rows), character => character.charCodeAt(0));
+function classify(pixels) {
+  const distances = [];
+  for (let offset = 0; offset < training.length; offset += 65) {
+    let squared = 0;
+    for (let j = 0; j < 64; j++) squared += (pixels[j] - training[offset + j + 1]) ** 2;
+    distances.push({offset, squared, label: training[offset]});
+  }
+  distances.sort((a, b) => a.squared - b.squared || a.offset - b.offset);
+  const nearest = distances.slice(0, 5);
+  const counts = Array(10).fill(0);
+  for (const item of nearest) counts[item.label]++;
+  const digit = counts.indexOf(Math.max(...counts));
+  return {digit, counts, nearest};
+}
+function paint(canvas, pixels) {
+  const context = canvas.getContext("2d");
+  pixels.forEach((pixel, i) => {
+    const gray = Math.round(255 * pixel / 16);
+    context.fillStyle = "rgb(" + [gray, gray, gray].join(",") + ")";
+    context.fillRect(i % 8, Math.floor(i / 8), 1, 1);
+  });
+}
+const buttons = document.getElementById("samples");
+function selectSample(sample) {
+  const result = classify(sample.pixels);
+  for (const button of buttons.children) button.setAttribute("aria-pressed", String(Number(button.value) === sample.label));
+  paint(document.getElementById("input"), sample.pixels);
+  document.getElementById("prediction").textContent = result.digit;
+  document.getElementById("truth").textContent = "Recorded label: " + sample.label;
+  document.getElementById("votes").textContent = result.counts[result.digit] + " of 5 neighbors voted for " + result.digit;
+  document.getElementById("neighbors").replaceChildren(...result.nearest.map(item => {
+    const card = document.createElement("div");
+    card.className = "card";
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 8;
+    canvas.setAttribute("aria-hidden", "true");
+    paint(canvas, training.subarray(item.offset + 1, item.offset + 65));
+    const caption = document.createElement("div");
+    const label = document.createElement("strong");
+    label.textContent = "Digit " + item.label;
+    const distance = document.createElement("small");
+    distance.textContent = "Dist. " + Math.sqrt(item.squared).toFixed(1);
+    caption.append(label, distance);
+    card.append(canvas, caption);
+    return card;
+  }));
+}
+for (const sample of model.samples) {
+  const button = document.createElement("button");
+  button.value = sample.label;
+  button.textContent = sample.label;
+  button.setAttribute("aria-label", "Show sample labeled " + sample.label);
+  button.onclick = () => selectSample(sample);
+  buttons.append(button);
+}
+selectSample(model.samples[3]);
+</script></body></html>
